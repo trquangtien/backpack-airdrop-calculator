@@ -1,0 +1,318 @@
+<div class="wrapper">
+  <!-- Ambient background glows -->
+  <div class="glow glow-red"></div>
+  <div class="glow glow-teal"></div>
+
+  <div class="container">
+
+    <!-- ── Header ─────────────────────────────────────────────────────────── -->
+    <header class="header">
+      <div class="logo-row">
+      <!-- Official Backpack standalone icon (brand red) -->
+      <img class="logo-icon" src="assets/backpack-logo.png" alt="Backpack logo" />
+        <div class="logo-text">
+          <span class="logo-brand">BACKPACK</span>
+          <span class="logo-tag">EXCHANGE</span>
+        </div>
+      </div>
+      <h1 class="page-title">Airdrop Calculator</h1>
+      <p class="page-subtitle">
+        Estimate your <span class="highlight">$BP</span> allocation from the TGE airdrop
+      </p>
+    </header>
+
+    <!-- ── Estimated Airdrop Summary ─────────────────────────────────────── -->
+    <section class="summary-card">
+      <h2 class="summary-title">
+        <span class="summary-title-dot"></span>
+        Estimated Airdrop Summary
+      </h2>
+
+      <div class="summary-grid">
+
+        <!-- Total USD Value -->
+        <div class="stat-tile stat-primary">
+          <span class="stat-label">Estimated Value</span>
+          <span class="stat-value stat-value-green">{{ formatUSD(totalValue()) }}</span>
+          <span class="stat-sub">Total airdrop in USD</span>
+        </div>
+
+        <!-- Total Tokens -->
+        <div class="stat-tile stat-primary">
+          <span class="stat-label">Tokens Received</span>
+          <div class="stat-value-row">
+            <span class="stat-value stat-value-red">{{ formatTokens(totalTokens()) }}</span>
+            <span class="stat-ticker">BP</span>
+          </div>
+          <span class="stat-sub">{{ formatPct(totalSupplyShare(), 8) }} of total supply</span>
+        </div>
+
+        <!-- FDV -->
+        <div class="stat-tile">
+          <span class="stat-label">FDV at TGE</span>
+          <span class="stat-value">{{ formatUSD(estimatedFDV()) }}</span>
+          <span class="stat-sub">Fully Diluted Valuation</span>
+        </div>
+
+        <!-- Token Price -->
+        <div class="stat-tile">
+          <span class="stat-label">Token Price</span>
+          <span class="stat-value">${{ tokenPrice().toFixed(6) }}</span>
+          <span class="stat-sub">USD per BP</span>
+        </div>
+
+        <!-- 1 Point = ? BP -->
+        <div class="stat-tile stat-highlight-red">
+          <span class="stat-label">1 Point</span>
+          <div class="stat-value-row">
+            <span class="stat-value stat-value-red">{{ TOKENS_PER_POINT.toFixed(6) }}</span>
+            <span class="stat-ticker">BP</span>
+          </div>
+          <span class="stat-sub">Fixed · 240M ÷ 440M pts</span>
+        </div>
+
+        <!-- 1 Point = ? USD -->
+        <div class="stat-tile stat-highlight-ocean">
+          <span class="stat-label">1 Point</span>
+          <span class="stat-value stat-value-ocean">${{ usdPerPoint().toFixed(6) }}</span>
+          <span class="stat-sub">USD value at this FDV</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── Main grid ──────────────────────────────────────────────────────── -->
+    <div class="calc-grid">
+
+      <!-- Left: Inputs -->
+      <section class="card inputs-card">
+        <h2 class="card-title">
+          <span class="card-title-icon">✦</span>
+          Your Information
+        </h2>
+
+        <!-- Points input -->
+        <div class="field">
+          <label class="label" for="points">
+            <span class="label-icon">⭐</span>
+            Total Points
+            <span class="label-hint">Your accumulated Backpack points</span>
+          </label>
+          <div class="input-wrap">
+            <input
+              id="points"
+              type="number"
+              class="input"
+              min="0"
+              [max]="TOTAL_POINTS"
+              placeholder="e.g. 5 000 000"
+              [(ngModel)]="userPointsModel"
+            />
+            <span class="input-badge">pts</span>
+          </div>
+          @if (userPoints() > 0) {
+            <p class="field-stat">
+              {{ formatPct(pointsShare(), 6) }} of total points pool
+              &nbsp;·&nbsp;
+              {{ formatTokens(tokensFromPoints()) }} BP earned
+            </p>
+          }
+        </div>
+
+        <!-- FDV input -->
+        <div class="field">
+          <label class="label" for="fdv">
+            <span class="label-icon">💰</span>
+            Estimated FDV
+            <span class="label-hint">Fully Diluted Valuation at TGE (USD)</span>
+          </label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input
+              id="fdv"
+              type="number"
+              class="input input-prefixed"
+              min="0"
+              placeholder="1 000 000 000"
+              [(ngModel)]="estimatedFDVModel"
+            />
+          </div>
+          <!-- Quick-select presets -->
+          <div class="presets">
+            @for (p of fdvPresets; track p.value) {
+              <button
+                class="preset-btn"
+                [class.active]="estimatedFDV() === p.value"
+                (click)="setFDV(p.value)"
+              >
+                {{ p.label }}
+              </button>
+            }
+          </div>
+          @if (estimatedFDV() > 0) {
+            <p class="field-stat">
+              Token price &nbsp;=&nbsp;
+              <strong>${{ tokenPrice().toFixed(6) }}</strong>
+              &nbsp;per BP
+            </p>
+          }
+        </div>
+
+        <!-- Mad Lads input -->
+        <div class="field">
+          <label class="label" for="madlads">
+            <span class="label-icon nft-icon">🐉</span>
+            Mad Lads NFTs Held
+            <span class="label-hint">NFTs you own from the 10 000-piece collection</span>
+          </label>
+          <div class="input-wrap">
+            <input
+              id="madlads"
+              type="number"
+              class="input"
+              min="0"
+              [max]="TOTAL_MAD_LADS"
+              placeholder="0"
+              [(ngModel)]="madLadsHeldModel"
+            />
+            <span class="input-badge nft-badge">/ {{ TOTAL_MAD_LADS | number }}</span>
+          </div>
+          @if (madLadsHeld() > 0) {
+            <p class="field-stat">
+              {{ formatTokens(tokensFromNFTs()) }} BP
+              &nbsp;({{ TOKENS_PER_MAD_LAD | number }} tokens × {{ madLadsHeld() }} NFT{{ madLadsHeld() > 1 ? 's' : '' }})
+            </p>
+          }
+        </div>
+      </section>
+
+      <!-- Right: Results -->
+      <section class="card results-card">
+        <div class="results-header">
+          <h2 class="card-title">
+            <span class="card-title-icon">◈</span>
+            Estimated Allocation
+          </h2>
+          @if (estimatedFDV() > 0) {
+            <div class="price-pill">
+              <span class="price-pill-label">Token Price</span>
+              <span class="price-pill-value">${{ tokenPrice().toFixed(6) }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- From Points -->
+        <div class="result-card result-points">
+          <div class="result-top">
+            <div class="result-label">
+              <span class="result-dot dot-red"></span>
+              From Points
+            </div>
+            <div class="result-usd">{{ formatUSD(valueFromPoints()) }}</div>
+          </div>
+          <div class="result-tokens-row">
+            <span class="result-amount">{{ formatTokens(tokensFromPoints()) }}</span>
+            <span class="result-ticker">BP</span>
+          </div>
+          @if (totalTokens() > 0) {
+            <div class="result-bar-track">
+              <div class="result-bar bar-red" [style.width.%]="pointsBarPct()"></div>
+            </div>
+            <p class="result-share">{{ formatPct(pointsShare(), 6) }} of points pool</p>
+          }
+        </div>
+
+        <!-- From Mad Lads -->
+        <div class="result-card result-nft">
+          <div class="result-top">
+            <div class="result-label">
+              <span class="result-dot dot-amber"></span>
+              From Mad Lads
+            </div>
+            <div class="result-usd">{{ formatUSD(valueFromNFTs()) }}</div>
+          </div>
+          <div class="result-tokens-row">
+            <span class="result-amount">{{ formatTokens(tokensFromNFTs()) }}</span>
+            <span class="result-ticker">BP</span>
+          </div>
+          @if (madLadsHeld() > 0 && totalTokens() > 0) {
+            <div class="result-bar-track">
+              <div class="result-bar bar-amber" [style.width.%]="nftBarPct()"></div>
+            </div>
+            <p class="result-share">
+              {{ madLadsHeld() }} NFT{{ madLadsHeld() > 1 ? 's' : '' }}
+              × {{ TOKENS_PER_MAD_LAD | number }} tokens each
+            </p>
+          }
+          @if (madLadsHeld() === 0) {
+            <p class="result-empty">Enter Mad Lads count above to include NFT rewards</p>
+          }
+        </div>
+
+        <!-- Total -->
+        <div class="result-card result-total">
+          <div class="result-top">
+            <div class="result-label total-label">Total Allocation</div>
+            <div class="result-usd total-usd">{{ formatUSD(totalValue()) }}</div>
+          </div>
+          <div class="result-tokens-row">
+            <span class="result-amount total-amount">{{ formatTokens(totalTokens()) }}</span>
+            <span class="result-ticker total-ticker">BP</span>
+          </div>
+          @if (totalTokens() > 0) {
+            <p class="result-share supply-share">
+              {{ formatPct(totalSupplyShare(), 8) }} of total supply
+            </p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- ── Airdrop Parameters info bar ──────────────────────────────────── -->
+    <section class="card info-card">
+      <h3 class="info-title">Airdrop Parameters</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-value">440 M</span>
+          <span class="info-label">Total Points</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">1 B</span>
+          <span class="info-label">Token Supply</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">24%</span>
+          <span class="info-label">Points Allocation</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">240 M</span>
+          <span class="info-label">Points Token Pool</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">1%</span>
+          <span class="info-label">Mad Lads Allocation</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">10 M</span>
+          <span class="info-label">NFT Token Pool</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">10 000</span>
+          <span class="info-label">Total NFTs</span>
+        </div>
+        <div class="info-item">
+          <span class="info-value">1 000</span>
+          <span class="info-label">Tokens / NFT</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        For informational purposes only. Actual allocations may vary at TGE.
+        Not financial advice.
+      </p>
+    </footer>
+
+  </div>
+</div>
